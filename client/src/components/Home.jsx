@@ -1,0 +1,94 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import API from "../api/axios";
+
+function Home() {
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState("");
+    const navigate = useNavigate();
+    const role = localStorage.getItem("role")
+    useEffect(() => {
+        fetchProducts();
+    }, []);
+
+    const fetchProducts = async () => {
+        try {
+            const res = await API.get("/product");
+            setProducts(res.data);
+            console.log(res.data)
+        } catch (err) {
+            console.log(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const addToCart = async (id) => {
+        API.post("/cart/add", { productId: id })
+            .then((res) => {
+                if (res.status == 201) {
+                    setMessage("Added to cart")
+                    setTimeout(() => setMessage(""), 3000)
+                    setTimeout(() => navigate("/cart"), 1000)
+                }
+            })
+            .catch((err) => {
+                console.log(err)
+                setMessage("Error adding to cart")
+                setTimeout(() => setMessage(""), 3000)
+            })
+    };
+
+    return (
+        <div className="container mt-5">
+            {message && (
+                <div className="alert alert-success alert-dismissible fade show" role="alert">
+                    {message}
+                    <button type="button" className="btn-close" onClick={() => setMessage("")}></button>
+                </div>
+            )}
+            <h2>Products</h2>
+
+            {loading ? (
+                <p>Loading...</p>
+            ) : (
+                <div className="row">
+                    {products.length === 0 ? (
+                        <p>No products available</p>
+                    ) : (
+                        products.map((p) => (
+                            <div className="col-md-3" key={p._id}>
+                                <div className="card mb-3 px-3">
+                                    <img
+                                        src={p.image}
+                                        className="card-img-top"
+                                        alt={p.name}
+                                        style={{ height: "200px", objectFit: "cover" }}
+                                    />
+
+                                    <div className="card-body">
+                                        <h5>{p.name}</h5>
+                                        <p>₹{p.price}</p>
+                                        <p>{p.description}</p>
+                                        {
+                                            role == "user" && <button
+                                                className="btn btn-success w-100"
+                                                onClick={() => addToCart(p._id)}
+                                            >
+                                                Add to Cart
+                                            </button>
+                                        }
+
+                                    </div>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+export default Home;
